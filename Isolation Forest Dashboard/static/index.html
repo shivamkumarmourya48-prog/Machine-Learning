@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Outlier · Isolation Forest</title>
+<link rel="stylesheet" href="/static/style.css">
+<script defer src="/plotly.js"></script>
+<script defer src="/static/app.js"></script>
+</head>
+<body>
+<header><nav><strong><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#103d3a"/><path d="M5 23L12 14L19 20L28 8" fill="none" stroke="#85eed2" stroke-width="2.4"/><circle cx="27" cy="8" r="4" fill="#ff926c"/></svg>Outlier</strong>
+<button id="help">How it works</button></nav></header>
+<main>
+<div class="row intro"><div><h1>Anomaly explorer</h1><p>Find unusual observations with Isolation Forest.</p></div>
+<button class="primary" id="export" disabled>↓ &nbsp; Export scores</button></div>
+<div class="layout">
+<aside>
+<section>
+<h2>Dataset</h2>
+<select id="example" aria-label="Choose an example"><option value="motors.csv">Motor sensors</option><option value="payments.csv">Payment activity</option><option value="" disabled>Uploaded CSV</option></select>
+<a id="download" download>Download sample CSV ↓</a>
+<label id="drop"><input id="file" type="file" accept=".csv,text/csv"><b>↑ &nbsp; Upload CSV</b><small>or drop a file here · up to 3 MB</small></label>
+<div id="filename"></div>
+<hr>
+<div class="row"><h2>Model settings</h2><button class="text" id="reset">Reset</button></div>
+<div class="row"><label for="rate">Contamination</label><output id="percent"></output></div>
+<input type="range" id="rate" min="1" max="500" step="1" value="50">
+<small>Expected share of unusual rows</small>
+<div class="row"><label for="trees">Estimators</label><output id="count"></output></div>
+<input type="range" id="trees" min="10" max="500" step="10" value="100">
+<small>More trees can stabilize scores but take longer to fit.</small>
+<hr>
+<h2>Model features</h2><div id="features"></div>
+<small id="clean"></small>
+</section>
+</aside>
+<div class="workspace">
+<div id="status" role="status">Preparing the sample…</div>
+<div id="results" hidden>
+<div class="stats">
+<section>Rows<strong id="rows"></strong></section>
+<section class="hot">Anomalies<strong id="flagged"></strong></section>
+<section>Flagged rate<strong id="share"></strong></section>
+<section>Score cutoff<strong id="cutoff"></strong></section>
+</div>
+<section>
+<div class="row"><h2>Observation map</h2><div class="legend"><i></i>Typical <em>◆</em> Anomaly</div></div>
+<div class="axes"><label>X <select id="x"></select></label><label>Y <select id="y"></select></label></div>
+<div id="plot"></div>
+<small id="caption"></small>
+</section>
+<section>
+<div class="row"><h2>Highest anomaly scores</h2><select id="filter" aria-label="Filter results"><option value="-1">Anomalies</option><option value="0">All rows</option><option value="1">Typical</option></select></div>
+<div class="scroll"><table><thead id="head"></thead><tbody id="body"></tbody></table></div>
+<div class="row"><small id="range"></small><div><button id="prev">Previous</button> <button id="next">Next</button></div></div>
+</section></div></div></div>
+</main>
+<dialog id="guide"><form method="dialog"><button style="float:right">Close</button></form>
+<h2>Reading the results</h2>
+<p>Choose a synthetic example or upload a UTF-8 CSV with headers and at least 10 rows. Exclude numeric identifiers and known outcomes from the model features.</p>
+<p>Isolation Forest repeatedly splits random features. Points that are easy to isolate tend to score higher. A score is a measure of unusualness, not a probability of wrongdoing.</p>
+<p>Contamination sets the cutoff. Equal scores at the boundary can reduce the number flagged. Estimators controls the number of trees. Both controls rerun the analysis automatically.</p>
+<p>Change axes to inspect different projections. Hover over points for row numbers and scores. Drag to zoom and double-click to reset. The export includes all modeled values, scores and labels.</p>
+<p>Files go to the Flask server for processing. Use non-sensitive data on shared installations.</p></dialog>
+</body></html>

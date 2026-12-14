@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Digit 8 detection · Model review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#182738;font:14px/1.5 system-ui,sans-serif;--green:#007b69;--blue:#5752c5;--muted:#56687b;--edge:#dae1e7}
+main,nav{width:min(1140px,94%);margin:auto}header{background:#15273a;color:white}nav,.row,.brand,.controls,.legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap}nav,.row{justify-content:space-between}nav{padding:14px 0}.brand{font-size:16px;font-weight:650;gap:10px}.logo{display:grid;grid-template-columns:repeat(2,9px);gap:3px}.logo i{height:9px;border-radius:2px;background:#68e4c3}.logo i:nth-child(2){opacity:.35}
+button,select{cursor:pointer;background:white;border:1px solid var(--edge);border-radius:8px;padding:8px 13px;font:inherit;font-weight:550;color:inherit}button:hover,select:hover{border-color:var(--green)}header button{background:#22394e;border-color:#526273;font-size:13px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(27px,4vw,36px);letter-spacing:-1.3px;line-height:1.25;margin:6px 0}h2{font-size:17px;letter-spacing:-.35px}h3{font-size:15px}p,small,.legend{color:var(--muted)}.eyebrow{font-size:11px;color:var(--green);letter-spacing:1.6px;font-weight:750}.intro{padding:27px 0 20px}.tabs{display:flex;gap:22px;margin-bottom:16px;border-bottom:1px solid var(--edge)}.tabs button{border:0;background:none;border-radius:0;padding:8px 2px 11px;color:var(--muted)}.tabs .active{color:var(--green);box-shadow:inset 0 -3px}
+section{background:white;border:1px solid var(--edge);border-radius:14px;padding:20px;margin:0 0 16px;min-width:0}.controls{gap:12px;font-size:13px}input{accent-color:var(--green);width:165px;cursor:pointer}output{font-weight:700;background:#e8f5f2;border-radius:6px;color:#006b5b;padding:5px 10px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;white-space:nowrap}th,td{text-align:right;padding:11px 13px;border-bottom:1px solid #e8edf1}th:first-child,td:first-child{text-align:left}th{background:#f5f7fa;color:var(--muted);font-size:12px}td:first-child{font-weight:600}.scroll{overflow:auto;margin:15px 0}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}.note{border-left:3px solid var(--green);background:#eff8f6;padding:11px 14px;color:#1b524b;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.legend{font-size:12px;margin:10px 0;gap:15px}.matrix{display:grid;grid-template-columns:84px 1fr 1fr;align-items:stretch;gap:6px;margin:16px 0;text-align:center}.matrix span{align-self:center;font-size:12px;color:var(--muted)}.matrix button{padding:12px 2px;border:2px solid transparent;font-size:12px}.matrix button:hover,.matrix .selected{outline:2px solid #192d41;outline-offset:1px}.matrix strong{display:block;font-size:27px}.hint{font-size:12px}svg{display:block;width:100%}#samples{display:flex;flex-wrap:wrap;gap:14px;margin-top:15px}canvas{display:block;width:82px;image-rendering:pixelated;border-radius:7px;margin-bottom:5px}figure{margin:0;font-size:12px}article p,section>p{margin-top:8px}article h3{margin-top:18px}a{color:var(--green)}footer{padding:0 0 26px;font-size:12px;color:var(--muted)}[hidden]{display:none!important}
+@media(max-width:780px){.grid{display:block}section{padding:14px}.matrix{grid-template-columns:63px 1fr 1fr}input{width:115px}.controls{gap:6px}nav{gap:6px}.brand{font-size:14px}th,td{padding:9px}button,select{font-size:12px;padding:7px 9px}.intro{padding:18px 0}.row{gap:8px}}
+</style>
+<header><nav><div class="brand"><div class="logo"><i></i><i></i><i></i><i></i></div>Model review</div><button id="download">↓ Export metrics CSV</button></nav></header>
+<main>
+<div class="intro"><div class="eyebrow">UCI DIGITS &nbsp; / &nbsp; BINARY CLASSIFICATION</div><h1>Detecting handwritten 8s</h1>
+<p>540 test images &nbsp;·&nbsp; 52 eights (9.6%) &nbsp;·&nbsp; 488 other digits &nbsp;·&nbsp; Positive class = 8</p></div>
+<div class="tabs"><button class="active" id="performance">Performance</button><button id="cards">Model cards &amp; analysis</button></div>
+<div id="panel">
+<section><div class="row"><h2>Model comparison</h2><div class="controls"><label for="threshold">Score threshold</label><input id="threshold" type="range" min="0" max="100" value="50"><output id="value">0.50</output><button id="reset">Reset</button></div></div>
+<div class="scroll"><table><thead><tr><th>Classifier</th><th>Precision</th><th>Recall</th><th>F1 score</th><th>ROC-AUC</th><th>Avg. precision</th><th>Flagged</th></tr></thead><tbody id="metrics"></tbody></table></div>
+<div class="note" id="decision" aria-live="polite"></div></section>
+<div class="grid"><section><div class="row"><h2>Confusion matrix</h2><select id="model" aria-label="Matrix classifier"><option value="forest">Random forest</option><option value="linear">Logistic regression</option></select></div>
+<div class="row"><p class="hint">Rows show actual labels. Columns show predictions.</p><label class="hint"><input style="width:auto" type="checkbox" id="normalize"> Row %</label></div>
+<div class="matrix" id="matrix"></div><p class="hint">Select a cell to inspect its images below. Darker cells indicate larger values.</p></section>
+<section><div class="row"><h2>ROC curves</h2><button id="zoom">Zoom to top left</button></div><div class="legend" id="legend"></div><svg viewBox="0 0 480 232" id="plot" role="img" aria-label="ROC curves for both models with current operating points"></svg><p class="hint">Circles mark the current threshold. ROC-AUC and average precision use the full ranking and stay fixed.</p></section></div>
+<section><div class="row"><h2 id="sampletitle"></h2><div class="controls"><button id="prev">Previous</button><button id="next">Next</button></div></div><p class="hint" id="sampleinfo"></p><div id="samples"></div></section>
+</div>
+<article id="documentation" hidden>
+<section><h2>Data and intended use</h2><p>Screen scanned digits for possible 8s so a reviewer can inspect flagged images. The <a href="https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits">UCI optical recognition dataset</a> bundled with scikit-learn contains 1,797 real handwriting samples, each represented by 64 intensity values from 0 to 16. Grouping the nine other digits together produces a useful minority-class task with 174 positives (9.7%). Predicting “other” every time would give 90.3% accuracy while finding no eights.</p>
+<p>We split by original digit using seed 42. Training used 1,257 images including 122 eights. The held-out set contains 540 images. Both classifiers give extra weight to the minority class during fitting. No test images were used to train the models or scaler.</p></section>
+<div class="grid"><section><h2>Logistic regression</h2><p>Standardized pixels, L2 regularization, balanced class weights and up to 2,000 iterations. A linear decision boundary provides a simple baseline.</p><h3>At a score of 0.50</h3><p>Finds 43 of 52 eights. Reviewers check 66 images, including 23 false alarms. Prefer this operating point when missing a match is especially costly.</p></section>
+<section><h2>Random forest</h2><p>300 trees with balanced weights recomputed for each bootstrap sample. Tree splits can capture combinations of pixels that distinguish similar handwritten shapes.</p><h3>At a score of 0.50</h3><p>Finds 34 of 52 eights with no false alarms in this sample. It has the higher F1 and ROC-AUC. Prefer this operating point when reviewer time is scarce.</p></section></div>
+<section><h2>Choosing a model</h2><p>For a limited review queue, start with the forest. If each missed eight costs more than 23 ÷ 9 ≈ 2.56 times a false alarm, logistic regression has lower observed error cost at 0.50. This assumes only these two errors carry costs. The forest’s stronger ranking also makes a lower cutoff worth testing on validation data.</p>
+<h3>Limits and next steps</h3><p>The scores are uncalibrated. A shared cutoff may affect each model differently. Threshold changes here are exploratory. Before deployment, choose thresholds on a separate validation split and evaluate on new writers and scans. This split is by image, so writers may overlap. With only 52 positives, a single missed eight changes recall by about 1.9 percentage points. Zero observed false alarms does not guarantee zero future errors.</p>
+<h3>Reading the metrics</h3><p>Precision measures how many flags are correct. Recall measures how many eights were found. F1 is their harmonic mean. When no images are flagged, precision and F1 display as zero. ROC-AUC summarizes ranking across cutoffs. Average precision summarizes precision across increases in recall, highlighting minority-class performance.</p></section></article>
+<footer>Source · E. Alpaydin and C. Kaynak, UCI Optical Recognition of Handwritten Digits · scikit-learn load_digits</footer>
+</main>
+<script>
+const data=__PAYLOAD__;
+const get=id=>document.getElementById(id);
+const names={linear:'Logistic regression',forest:'Random forest'}, keys=Object.keys(names);
+const colors={linear:'#5752c5',forest:'#007b69'};
+const dot=k=>'<i class="dot" style="background:'+colors[k]+'"></i>'+names[k];
+let current={},cell='fn',page=0,zoom=false;
+function classify(row,k){
+  const positive=row[k]>=get('threshold').value/100;
+  return positive?(row.is_eight?'tp':'fp'):(row.is_eight?'fn':'tn');
+}
+function compute(k){
+  const m={tn:0,fp:0,fn:0,tp:0};
+  data.rows.forEach(row=>m[classify(row,k)]++);
+  const {tp,fp,fn,tn}=m;
+  return {...m,precision:tp/(tp+fp)||0,recall:tp/(tp+fn),f1:2*tp/(2*tp+fp+fn),
+    auc:data.metrics[k].auc,ap:data.metrics[k].ap,flagged:tp+fp,fpr:fp/(fp+tn)};
+}
+function update(){
+  get('value').textContent=(get('threshold').value/100).toFixed(2);
+  get('metrics').innerHTML=keys.map(k=>{
+    const m=current[k]=compute(k);
+    return '<tr><td>'+dot(k)+'</td>'+['precision','recall','f1','auc','ap'].map(a=>'<td>'+m[a].toFixed(4)+'</td>').join('')+'<td>'+m.flagged+'</td></tr>';
+  }).join('');
+  const {linear:a,forest:b}=current;
+  get('decision').textContent='At this cutoff, logistic regression misses '+a.fn+' of 52 eights and raises '+a.fp+' false alarms. Random forest misses '+b.fn+' and raises '+b.fp+' false alarms.';
+  page=0;matrix();plot();
+}
+const labels={tn:'True negatives',fp:'False positives',fn:'False negatives',tp:'True positives'};
+function matrix(){
+  const m=current[get('model').value],area=get('matrix');
+  area.innerHTML='<span></span><span>Predicted other</span><span>Predicted 8</span>';
+  Object.keys(labels).forEach((id,i)=>{
+    if(i%2===0)area.insertAdjacentHTML('beforeend','<span>Actual '+(i?'8':'other')+'</span>');
+    const frac=m[id]/(i<2?488:52), normalized=get('normalize').checked;
+    const amount=Math.sqrt(normalized?frac:m[id]/Math.max(m.tn,m.fp,m.fn,m.tp));
+    const b=document.createElement('button');
+    b.style.background='rgba('+(id[0]==='t'?'0,119,103,':'190,74,29,')+(.07+.93*amount)+')';
+    b.style.color=amount>.64?'white':'#182738';
+    b.className=id===cell?'selected':'';
+    b.innerHTML='<strong>'+(normalized?(frac*100).toFixed(1)+'%':m[id])+'</strong>'+labels[id];
+    b.onclick=()=>{cell=id;page=0;matrix()};area.append(b);
+  });samples();
+}
+function samples(){
+  const k=get('model').value;
+  const rows=data.rows.map((r,i)=>[r,i]).filter(([r])=>classify(r,k)===cell);
+  const start=page*10;
+  get('sampletitle').textContent=labels[cell]+' · '+names[k]+' ('+rows.length+')';
+  get('sampleinfo').textContent=rows.length?'Showing '+(start+1)+'–'+Math.min(start+10,rows.length)+' of '+rows.length+' with actual digit and model score.':'No examples at this threshold.';
+  get('prev').disabled=!page;get('next').disabled=start+10>=rows.length;
+  get('samples').innerHTML='';
+  rows.slice(start,start+10).forEach(([row,i])=>{
+    const fig=document.createElement('figure'),c=document.createElement('canvas');
+    c.width=c.height=8;const ctx=c.getContext('2d');
+    data.images[i].forEach((v,j)=>{ctx.fillStyle='hsl(210,30%,'+(96-5.5*v)+'%)';ctx.fillRect(j%8,j>>3,1,1)});
+    fig.append(c,'Digit '+row.digit+' · '+row[k].toFixed(2));fig.title='Sample '+row.sample;get('samples').append(fig);
+  });
+}
+function plot(){
+  const span=zoom?.2:1, x=v=>55+405*v/span,y=v=>10+174*(1-v)/span;
+  let svg='<defs><clipPath id="bounds"><rect x="54" y="9" width="408" height="177"/></clipPath></defs><g font-size="11" fill="#536578">';
+  for(let i=0;i<=5;i++){
+    const t=span*i/5, xx=x(t),yy=y(1-t);
+    svg+='<path d="M55 '+yy+' H460 M'+xx+' 10 V184" stroke="#dfe6eb"/><text x="45" text-anchor="end" y="'+(yy+4)+'">'+(1-t).toFixed(2)+'</text><text x="'+xx+'" text-anchor="middle" y="201">'+t.toFixed(2)+'</text>';
+  }
+  svg+='<text x="260" y="226" text-anchor="middle">False positive rate</text><text transform="translate(12,98) rotate(-90)" text-anchor="middle">True positive rate</text></g><g clip-path="url(#bounds)">';
+  if(!zoom)svg+='<path d="M55 184 L460 10" stroke="#96a3af" stroke-dasharray="5 4"/>';
+  for(const k of keys){
+    const m=current[k];
+    svg+='<polyline fill="none" stroke="'+colors[k]+'" stroke-width="2.5" points="'+data.curves[k].map(([a,b])=>x(a)+','+y(b)).join(' ')+'"/>';
+  }
+  for(const k of keys){
+    const m=current[k];
+    svg+='<circle cx="'+x(m.fpr)+'" cy="'+y(m.recall)+'" r="5" fill="'+colors[k]+'" stroke="white" stroke-width="1.5"><title>'+names[k]+' · FPR '+m.fpr.toFixed(3)+' · TPR '+m.recall.toFixed(3)+'</title></circle>';
+  }
+  get('plot').innerHTML=svg+'</g>';
+  get('legend').innerHTML=keys.map(k=>'<span>'+dot(k)+' '+current[k].auc.toFixed(4)+'</span>').join('');
+  get('zoom').textContent=zoom?'Full range':'Zoom to top left';
+}
+get('threshold').oninput=update;
+get('model').onchange=update;
+get('normalize').onchange=matrix;
+get('next').onclick=()=>{page++;samples()};
+get('prev').onclick=()=>{page--;samples()};
+get('zoom').onclick=()=>{zoom=!zoom;plot()};
+get('reset').onclick=()=>{get('threshold').value=50;get('model').value='forest';get('normalize').checked=false;cell='fn';zoom=false;update()};
+for(const id of ['performance','cards'])get(id).onclick=()=>{
+  get('panel').hidden=id==='cards';get('documentation').hidden=id!=='cards';
+  for(const tab of ['performance','cards'])get(tab).classList.toggle('active',tab===id);
+};
+get('download').onclick=()=>{
+  const rows=[['model','threshold',...Object.keys(current.linear)],...keys.map(k=>[names[k],get('value').textContent,...Object.values(current[k])])];
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));
+  a.download='digit_metrics_'+get('value').textContent+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+update();
+</script></html>
